@@ -6,7 +6,8 @@ run-name: ${{ github.event.inputs.request_id && format('PIES research app-{0}', 
 # ACTIVATION REQUIRES THE OWNER. Today this only runs when started by hand, and even then
 # the runner refuses to call any provider unless ALL of these hold:
 #   - the "live" choice below is set to "yes" when the run is started (default "no")
-#   - the config secret carries pricesConfirmedOn within the last 31 days
+#   - pricesConfirmedOn is within the last 31 days (repository variable PIES_PRICES_CONFIRMED_ON,
+#     or else the config secret's pricesConfirmedOn). Runs stop with exit code 3 once it is older.
 #   - EXA_API_KEY and FIRECRAWL_API_KEY secrets exist
 #   - in the database: user_preferences.paid_operations_enabled (the real lock), and each
 #     provider row in provider_configs is enabled AND pricing_verified, with monthly caps
@@ -75,6 +76,10 @@ jobs:
         run: node --no-warnings scripts/run-pipeline.ts && echo "(metrics above; details are in PIES, never in this public log)"
         env:
           PIES_PIPELINE_CONFIG_JSON: ${{ secrets.PIES_PIPELINE_CONFIG_JSON }}
+          # Monthly price re-confirmation (YYYY-MM-DD). Set the repository VARIABLE
+          # PIES_PRICES_CONFIRMED_ON after re-checking the official price pages; it overrides
+          # pricesConfirmedOn in the config secret, so renewing is a one-field edit. Empty = use the secret's value.
+          PIES_PRICES_CONFIRMED_ON: ${{ vars.PIES_PRICES_CONFIRMED_ON }}
           PIES_AUTOMATION_DATABASE_URL: ${{ secrets.PIES_AUTOMATION_DATABASE_URL }}
           # Scheduled runs are live (the database switch is the pause); manual runs follow the choice.
           PIES_LIVE_RESEARCH: ${{ (github.event_name == 'schedule' || github.event.inputs.live == 'yes') && '1' || '' }}

@@ -78,7 +78,8 @@ Billing of failed requests [Guessing] — hence the conservative "assume billed"
 2. **Providers**: in Supabase, insert `provider_configs` rows for `exa` and `firecrawl` (category `search`, `enabled`, `pricing_verified` with the pricing URL you checked, `monthly_cap_usd` e.g. 1.50 / 0.50), then set `user_preferences.paid_operations_enabled = true`.
 3. **Accounts**: confirm Exa and Firecrawl are on free plans with **no card and no auto top-up**. This, not the PIES governor, is the hard money limit.
 4. **GitHub**: Settings → Secrets and variables → Actions → add **4 secrets**: `PIES_PIPELINE_CONFIG_JSON` (profile + queries + `ownerUserId`, `integrationId`, `pricesConfirmedOn`; see `config.example.json`; personal data, never commit it), `PIES_AUTOMATION_DATABASE_URL`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`. Optional: Settings → Environments → `pies-production` with yourself as required reviewer.
-5. Run **PIES research run** by hand once with **live = yes** (default is no); read the report task in PIES. Only then consider uncommenting `schedule`.
+5. **Monthly price check**: the runner refuses live calls once `pricesConfirmedOn` is more than 31 days old (exit code 3, "PIES_PRICES_CONFIRMED_ON is older than 31 days"). Every month, re-read the Exa and Firecrawl price pages, compare them with `src/lib/research/pricing.ts`, then set the repository **variable** (Settings → Secrets and variables → Actions → Variables) `PIES_PRICES_CONFIRMED_ON` to that day's date. It overrides the date in the config secret, so the secret never has to be re-pasted. If a price went up, update `pricing.ts` first.
+6. Run **PIES research run** by hand once with **live = yes** (default is no); read the report task in PIES. Only then consider uncommenting `schedule`.
 
 ## Rollback and recovery
 - Stop everything instantly: set `paid_operations_enabled = false` (governor denies before any provider call), or remove `PIES_LIVE_RESEARCH`, or disable the workflow.
